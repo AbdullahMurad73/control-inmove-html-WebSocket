@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحكم الروبوت البشري</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#5D5CDE',
+                        dark: '#181818'
+                    }
+                }   
+            }
+        }
+    </script>
+</head>
+<body class="bg-white dark:bg-dark text-gray-900 dark:text-white transition-colors duration-300">
+    
+    <!-- Header -->
+  <!-- Header -->  <!-- هذا هو ترويسة الصفحة (اللي فوق) -->
+<header class="bg-primary text-white p-4 shadow-lg"> <!-- صندوق الترويسة بلون أساسي وخط أبيض وتوسيط وظل -->
+    <div class="container mx-auto flex items-center justify-between"> <!-- حاوية وسط الصفحة - فيها توزيع العناصر يمين ويسار -->
+    
+        <h1 class="text-2xl font-bold flex items-center"> <!-- عنوان رئيسي مكتوب بخط كبير وعريض ومرتب -->
+            <i class="fas fa-robot mr-3"></i> <!-- أيقونة الروبوت من FontAwesome مع فراغ يمينها -->
+            تحكم الروبوت البشري <!-- نص عنوان الترويسة -->
+        </h1>
+        
+        <div class="flex items-center space-x-4 space-x-reverse"> <!-- مجموعة الأزرار وحالة الاتصال، مرتبة أفقيًا -->
+        
+            <div class="connection-status flex items-center"> <!-- صندوق حالة الاتصال (النقطة والنص) -->
+                <div id="connectionIndicator" class="w-3 h-3 rounded-full bg-red-500 mr-2"></div> <!-- نقطة صغيرة حمراء (تدل إنه غير متصل) -->
+                <span id="connectionText" class="text-sm">غير متصل</span> <!-- نص تحت النقطة يقول "غير متصل" -->
+            </div>
+            
+            <!-- زر التشغيل/الإيقاف العام -->
+            <button id="masterPowerBtn" class="bg-yellow-500 hover:bg-yellow-600 px-4 py-2 rounded-lg transition-colors">
+                <!-- زر لتشغيل الروبوت، لونه أصفر ويتغير لما تمرر عليه -->
+                <i class="fas fa-power-off mr-2"></i>تشغيل الروبوت <!-- أيقونة زر التشغيل + نص -->
+            </button>
+            
+            <button id="resetBtn" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg transition-colors">
+                <!-- زر لإعادة التهيئة أو إعادة تعيين، لونه أحمر -->
+                <i class="fas fa-undo mr-2"></i>إعادة تعيين <!-- أيقونة إعادة التشغيل + نص -->
+            </button>
+            
+        </div>
+        
+    </div>
+</header>
+
+    <div class="container mx-auto p-4 max-w-7xl">
+        
+        <!-- Camera Feeds -->
+        <div class="mb-8">
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+                    <h2 class="text-xl font-bold flex items-center">
+                        <i class="fas fa-camera mr-2"></i>بث الكاميرات المباشر
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="camera1Toggle" class="bg-primary hover:bg-opacity-80 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-play mr-2"></i>كاميرا 1
+                        </button>
+                        <button id="camera2Toggle" class="bg-primary hover:bg-opacity-80 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-play mr-2"></i>كاميرا 2
+                        </button>
+                        <button id="bothCamerasToggle" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-play mr-2"></i>الكاميرتين
+                        </button>
+                        <button id="stopAllCameras" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-stop mr-2"></i>إيقاف الكل
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Camera Container -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Camera 1 -->
+                    <div class="relative">
+                        <div class="aspect-video bg-gray-900 rounded-lg flex items-center justify-center overflow-hidden">
+                            <div id="camera1Placeholder" class="text-gray-400 text-center">
+                                <i class="fas fa-video text-3xl mb-2"></i>
+                                <p class="text-sm">كاميرا 1</p>
+                                <p class="text-xs">متوقفة</p>
+                            </div>
+                            <img id="camera1Feed" class="w-full h-full object-cover rounded-lg hidden" alt="Robot Camera 1 Feed">
+                        </div>
+                        <div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white px-2 py-1 rounded text-xs">
+                            <i class="fas fa-video mr-1"></i>كاميرا 1
+                        </div>
+                        <div id="camera1Status" class="absolute bottom-2 right-2 bg-red-500 text-white px-2 py-1 rounded text-xs">
+                            متوقفة
+                        </div>
+                    </div>
+                    
+                    <!-- Camera 2 -->
+                    <div class="relative">
+                        <div class="aspect-video bg-gray-900 rounded-lg flex items-center justify-center overflow-hidden">
+                            <div id="camera2Placeholder" class="text-gray-400 text-center">
+                                <i class="fas fa-video text-3xl mb-2"></i>
+                                <p class="text-sm">كاميرا 2</p>
+                                <p class="text-xs">متوقفة</p>
+                            </div>
+                            <img id="camera2Feed" class="w-full h-full object-cover rounded-lg hidden" alt="Robot Camera 2 Feed">
+                        </div>
+                        <div class="absolute top-2 left-2 bg-black bg-opacity-70 text-white px-2 py-1 rounded text-xs">
+                            <i class="fas fa-video mr-1"></i>كاميرا 2
+                        </div>
+                        <div id="camera2Status" class="absolute bottom-2 right-2 bg-red-500 text-white px-2 py-1 rounded text-xs">
+                            متوقفة
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Panels -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            
+            <!-- Head Controls -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-head-side-brain mr-2 text-primary"></i>تحكم الرأس
+                </h3>
+                
+                <!-- Head Rotation (Left/Right) -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">دوران الرأس (يمين/يسار)</label>
+                    <input type="range" id="headRotation" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>يسار</span>
+                        <span id="headRotationValue">90°</span>
+                        <span>يمين</span>
+                    </div>
+                </div>
+
+                <!-- Head Tilt (Up/Down) -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">إمالة الرأس (أعلى/أسفل)</label>
+                    <input type="range" id="headTilt" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>أسفل</span>
+                        <span id="headTiltValue">90°</span>
+                        <span>أعلى</span>
+                    </div>
+                </div>
+
+                <!-- Neck Motors -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">حركة الرقبة الأمامية/الخلفية</label>
+                    <input type="range" id="neckFrontBack" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>خلف</span>
+                        <span id="neckFrontBackValue">90°</span>
+                        <span>أمام</span>
+                    </div>
+                </div>
+
+                <!-- Mouth Control -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">حركة الفم</label>
+                    <input type="range" id="mouth" min="0" max="180" value="0" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>مغلق</span>
+                        <span id="mouthValue">0°</span>
+                        <span>مفتوح</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Eyes Controls -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-eye mr-2 text-primary"></i>تحكم العينين
+                </h3>
+                
+                <!-- Eye Horizontal -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">حركة العينين أفقياً (يمين/يسار)</label>
+                    <input type="range" id="eyesHorizontal" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>يسار</span>
+                        <span id="eyesHorizontalValue">90°</span>
+                        <span>يمين</span>
+                    </div>
+                </div>
+
+                <!-- Eye Vertical -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">حركة العينين عمودياً (أعلى/أسفل)</label>
+                    <input type="range" id="eyesVertical" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>أسفل</span>
+                        <span id="eyesVerticalValue">90°</span>
+                        <span>أعلى</span>
+                    </div>
+                </div>
+
+                <!-- Quick Eye Movements -->
+                <div class="grid grid-cols-3 gap-2 mt-4">
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="45" data-v="135">
+                        <i class="fas fa-arrow-up"></i><i class="fas fa-arrow-left ml-1"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="90" data-v="135">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="135" data-v="135">
+                        <i class="fas fa-arrow-up"></i><i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="45" data-v="90">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="90" data-v="90">
+                        <i class="fas fa-dot-circle"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="135" data-v="90">
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="45" data-v="45">
+                        <i class="fas fa-arrow-down"></i><i class="fas fa-arrow-left ml-1"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="90" data-v="45">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button class="eye-btn bg-gray-200 dark:bg-gray-600 hover:bg-primary hover:text-white p-3 rounded-lg transition-colors" data-h="135" data-v="45">
+                        <i class="fas fa-arrow-down"></i><i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Arms Controls -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-hand-paper mr-2 text-primary"></i>تحكم الذراعين
+                </h3>
+                
+                <!-- Left Arm -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">الذراع الأيسر (مرفق)</label>
+                    <input type="range" id="leftArm" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>مطوي</span>
+                        <span id="leftArmValue">90°</span>
+                        <span>ممدود</span>
+                    </div>
+                </div>
+
+                <!-- Right Arm -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">الذراع الأيمن (مرفق)</label>
+                    <input type="range" id="rightArm" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>مطوي</span>
+                        <span id="rightArmValue">90°</span>
+                        <span>ممدود</span>
+                    </div>
+                </div>
+
+                <!-- Left Wrist -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">معصم اليد اليسرى</label>
+                    <input type="range" id="leftWrist" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>يسار</span>
+                        <span id="leftWristValue">90°</span>
+                        <span>يمين</span>
+                    </div>
+                </div>
+
+                <!-- Right Wrist -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium mb-2">معصم اليد اليمنى</label>
+                    <input type="range" id="rightWrist" min="0" max="180" value="90" 
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>يسار</span>
+                        <span id="rightWristValue">90°</span>
+                        <span>يمين</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Left Hand Fingers -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-hand-point-up mr-2 text-primary"></i>أصابع اليد اليسرى
+                </h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الإبهام الأيسر</label>
+                        <input type="range" id="leftThumb" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="leftThumbValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">السبابة اليسرى</label>
+                        <input type="range" id="leftIndex" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="leftIndexValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الوسطى اليسرى</label>
+                        <input type="range" id="leftMiddle" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="leftMiddleValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">البنصر الأيسر</label>
+                        <input type="range" id="leftRing" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="leftRingValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الخنصر الأيسر</label>
+                        <input type="range" id="leftPinky" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="leftPinkyValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                    <button id="leftHandOpen" class="bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg transition-colors text-sm">
+                        <i class="fas fa-hand-paper mr-1"></i>فتح الكف
+                    </button>
+                    <button id="leftHandClose" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg transition-colors text-sm">
+                        <i class="fas fa-fist-raised mr-1"></i>قبضة
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Hand Fingers -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-hand-point-up mr-2 text-primary"></i>أصابع اليد اليمنى
+                </h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الإبهام الأيمن</label>
+                        <input type="range" id="rightThumb" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="rightThumbValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">السبابة اليمنى</label>
+                        <input type="range" id="rightIndex" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="rightIndexValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الوسطى اليمنى</label>
+                        <input type="range" id="rightMiddle" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="rightMiddleValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">البنصر الأيمن</label>
+                        <input type="range" id="rightRing" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="rightRingValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-2">الخنصر الأيمن</label>
+                        <input type="range" id="rightPinky" min="0" max="100" value="0" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0</span>
+                            <span id="rightPinkyValue">0</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                    <button id="rightHandOpen" class="bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg transition-colors text-sm">
+                        <i class="fas fa-hand-paper mr-1"></i>فتح الكف
+                    </button>
+                    <button id="rightHandClose" class="bg-red-500 hover:bg-red-600 text-white px-3 py-2 rounded-lg transition-colors text-sm">
+                        <i class="fas fa-fist-raised mr-1"></i>قبضة
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Panel -->
+            <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fas fa-info-circle mr-2 text-primary"></i>حالة النظام
+                </h3>
+                
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm">حالة الاتصال:</span>
+                        <span id="statusConnection" class="text-red-500 text-sm font-medium">غير متصل</span>
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm">كاميرا 1:</span>
+                        <span id="statusCamera1" class="text-gray-500 text-sm font-medium">متوقفة</span>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm">كاميرا 2:</span>
+                        <span id="statusCamera2" class="text-gray-500 text-sm font-medium">متوقفة</span>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm">حالة الروبوت:</span>
+                        <span id="statusRobot" class="text-red-500 text-sm font-medium">متوقف</span>
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm">آخر أمر:</span>
+                        <span id="lastCommand" class="text-gray-500 text-sm font-medium">لا يوجد</span>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <label class="block text-sm font-medium mb-2">عنوان IP للـ Raspberry Pi:</label>
+                    <input type="text" id="robotIP" value="192.168.1.100" 
+                           class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-base focus:ring-2 focus:ring-primary focus:border-primary">
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 mt-4">
+                    <button id="connectBtn" class="bg-primary hover:bg-opacity-80 text-white py-2 rounded-lg transition-colors">
+                        <i class="fas fa-plug mr-2"></i>اتصال
+                    </button>
+                    <button id="reconnectBtn" class="bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-lg transition-colors hidden">
+                        <i class="fas fa-sync mr-2"></i>إعادة اتصال
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #5D5CDE;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .slider::-moz-range-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #5D5CDE;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .slider::-webkit-slider-track {
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+        }
+        
+        .dark .slider::-webkit-slider-track {
+            background: #4b5563;
+        }
+        
+        .connection-indicator {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .robot-powered-off {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .camera-loading {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #5D5CDE;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+
+    <script>
+        // Dark mode detection
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        //لو المتصفح يفضل "الوضع الليلي"، بيضيف كلاس dark عشان يشتغل التصميم الأسود تلقائيًا.
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+
+        // Robot control class
+        //هنا عرفنا كلاس كامل (كأنه عقل التحكم) اسمه 
+        // RobotController، يحوي كل الوظائف المطلوبة للتحكم بالروبوت.
+
+        class RobotController {
+            //هنا يتم
+            //  تعريف المتغيرات العامة زي حالة الاتصال، الكاميرات، الطاقة، عنوان IP،
+            //  ثم يتم استدعاء دالة init() لتجهيز كل شي.
+            constructor() {
+                this.socket = null;
+                this.connected = false;
+                this.cameras = {
+                    camera1: { active: false, element: null },
+                    camera2: { active: false, element: null }
+                };
+                this.robotPowered = false;
+                this.robotIP = '';
+                this.init();
+            }
+//مسؤولة عن:
+//تشغيل الأحداث (event listeners)
+//تحديث حالة الاتصال والطاقة
+//تمكين حقل إدخال الـ IP وزر الاتصال
+            init() {
+                this.setupEventListeners();
+                this.updateConnectionStatus(false);
+                this.updatePowerStatus(false);
+                this.updateCameraStatus('camera1', false);
+                this.updateCameraStatus('camera2', false);
+                // التأكد من أن حقل IP مفعل منذ البداية
+                this.enableIPField();
+                // التأكد من أن زر الاتصال فعال منذ البداية
+                this.enableConnectButton();
+            }
+//دالة setupEventListeners():
+//فيها جميع الأزرار الموجودة بالواجهة:
+//زر الاتصال connectBtn
+//أزرار تشغيل/إيقاف الكاميرات
+//زر إعادة التعيين Reset
+//أزرار التحكم باليدين
+//أزرار تحريك العينين
+//تحكم بالسلايدرز
+            setupEventListeners() {
+                // Connection
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                
+                // Camera controls
+                document.getElementById('camera1Toggle').addEventListener('click', () => this.toggleCamera('camera1'));
+                document.getElementById('camera2Toggle').addEventListener('click', () => this.toggleCamera('camera2'));
+                document.getElementById('bothCamerasToggle').addEventListener('click', () => this.toggleBothCameras());
+                document.getElementById('stopAllCameras').addEventListener('click', () => this.stopAllCameras());
+                
+                // Reset
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetAll());
+
+                // Master Power Control
+                document.getElementById('masterPowerBtn').addEventListener('click', () => this.toggleMasterPower());
+                
+                // Hand presets
+                document.getElementById('leftHandOpen').addEventListener('click', () => this.setHandPosition('left', 'open'));
+                document.getElementById('leftHandClose').addEventListener('click', () => this.setHandPosition('left', 'close'));
+                document.getElementById('rightHandOpen').addEventListener('click', () => this.setHandPosition('right', 'open'));
+                document.getElementById('rightHandClose').addEventListener('click', () => this.setHandPosition('right', 'close'));
+                
+                // Eye direction buttons
+                document.querySelectorAll('.eye-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        if (!this.robotPowered) return;
+                        const h = e.currentTarget.dataset.h;
+                        const v = e.currentTarget.dataset.v;
+                        this.setEyePosition(h, v);
+                    });
+                });
+                
+                // Sliders
+                this.setupSliders();
+            }
+
+            setupSliders() {
+                const sliders = document.querySelectorAll('.slider');
+                sliders.forEach(slider => {
+                    const valueDisplay = document.getElementById(slider.id + 'Value');
+                    
+                    slider.addEventListener('input', (e) => {
+                        if (!this.robotPowered) return;
+                        const value = e.target.value;
+                        if (valueDisplay) {
+                            // إصلاح عرض القيم للأصابع
+                            if (slider.id.includes('Thumb') || slider.id.includes('Index') || 
+                                slider.id.includes('Middle') || slider.id.includes('Ring') || 
+                                slider.id.includes('Pinky')) {
+                                valueDisplay.textContent = value; // بدون درجة للأصابع
+                            } else {
+                                valueDisplay.textContent = value + '°';
+                            }
+                        }
+                        this.sendServoCommand(slider.id, value);
+                    });
+                });
+            }
+
+            toggleMasterPower() {
+                if (!this.connected) {
+                    alert('يجب الاتصال بالروبوت أولاً');
+                    return;
+                }
+
+                this.robotPowered = !this.robotPowered;
+                this.updatePowerStatus(this.robotPowered);
+
+                const command = {
+                    type: 'power',
+                    enabled: this.robotPowered
+                };
+
+                this.socket.send(JSON.stringify(command));
+                document.getElementById('lastCommand').textContent = this.robotPowered ? 'تشغيل الروبوت' : 'إيقاف الروبوت';
+            }
+
+            updatePowerStatus(powered) {
+                const powerBtn = document.getElementById('masterPowerBtn');
+                const statusRobot = document.getElementById('statusRobot');
+                const controlPanels = document.querySelectorAll('.bg-gray-100, .dark\\:bg-gray-800');
+
+                if (powered) {
+                    powerBtn.innerHTML = '<i class="fas fa-power-off mr-2"></i>إيقاف الروبوت';
+                    powerBtn.classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+                    powerBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+                    statusRobot.textContent = 'نشط';
+                    statusRobot.className = 'text-green-500 text-sm font-medium';
+                    
+                    // تمكين التحكم
+                    controlPanels.forEach(panel => {
+                        panel.classList.remove('robot-powered-off');
+                    });
+                } else {
+                    powerBtn.innerHTML = '<i class="fas fa-power-off mr-2"></i>تشغيل الروبوت';
+                    powerBtn.classList.add('bg-yellow-500', 'hover:bg-yellow-600');
+                    powerBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                    statusRobot.textContent = 'متوقف';
+                    statusRobot.className = 'text-red-500 text-sm font-medium';
+                    
+                    // تعطيل التحكم
+                    controlPanels.forEach(panel => {
+                        panel.classList.add('robot-powered-off');
+                    });
+                }
+            }
+//دالة connect():
+//لما تضغط زر الاتصال:
+//يأخذ عنوان الـ IP من المستخدم
+//يعمل اتصال WebSocket على المنفذ :8765
+//يستقبل ويرسل أوامر للروبوت
+
+            connect() {
+                this.robotIP = document.getElementById('robotIP').value;
+                
+                if (!this.robotIP) {
+                    alert('يرجى إدخال عنوان IP صحيح');
+                    return;
+                }
+
+                try {
+                    this.socket = new WebSocket(`ws://${this.robotIP}:8765`);
+                    
+                    this.socket.onopen = () => {
+                        this.connected = true;
+                        this.updateConnectionStatus(true);
+                        console.log('تم الاتصال بالروبوت');
+                    };
+                    
+                    this.socket.onclose = () => {
+                        this.connected = false;
+                        this.robotPowered = false;
+                        this.updateConnectionStatus(false);
+                        this.updatePowerStatus(false);
+                        this.stopAllCameras();
+                        console.log('تم قطع الاتصال');
+                    };
+                    
+                    this.socket.onerror = (error) => {
+                        console.error('خطأ في الاتصال:', error);
+                        this.connected = false;
+                        this.updateConnectionStatus(false);
+                    };
+                    
+                    this.socket.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        console.log('استجابة من الروبوت:', data);
+                        this.handleServerMessage(data);
+                    };
+                    
+                } catch (error) {
+                    console.error('فشل في الاتصال:', error);
+                    alert('فشل في الاتصال. تأكد من عنوان IP والشبكة');
+                }
+            }
+
+            handleServerMessage(data) {
+                if (data.type === 'welcome') {
+                    console.log('مرحباً من السيرفر:', data.message);
+                    // يمكن إضافة معلومات عن الكاميرات المتاحة هنا
+                }
+            }
+
+            sendServoCommand(servo, angle) {
+                if (!this.connected || !this.robotPowered) {
+                    console.warn('الروبوت غير متصل أو متوقف');
+                    return;
+                }
+
+                const command = {
+                    type: 'servo',
+                    servo: servo,
+                    angle: parseInt(angle)
+                };
+
+                this.socket.send(JSON.stringify(command));
+                document.getElementById('lastCommand').textContent = `${servo}: ${angle}${servo.includes('Thumb') || servo.includes('Index') || servo.includes('Middle') || servo.includes('Ring') || servo.includes('Pinky') ? '' : '°'}`;
+            }
+
+            toggleCamera(cameraId) {
+                if (!this.connected) {
+                    alert('يجب الاتصال بالروبوت أولاً');
+                    return;
+                }
+
+                const isActive = this.cameras[cameraId].active;
+                
+                if (isActive) {
+                    this.stopCamera(cameraId);
+                } else {
+                    this.startCamera(cameraId);
+                }
+            }
+
+
+            //هذه الدوال ترسل أوامر لبدء/إيقاف عرض بث MJPG من الكاميرا، وتحدث واجهة المستخدم.
+            startCamera(cameraId) {
+                const toggleBtn = document.getElementById(cameraId + 'Toggle');
+                const cameraFeed = document.getElementById(cameraId + 'Feed');
+                const placeholder = document.getElementById(cameraId + 'Placeholder');
+
+                // إرسال أمر تشغيل الكاميرا للسيرفر
+                const command = {
+                    type: 'camera_control',
+                    camera_id: cameraId,
+                    action: 'start'
+                };
+                this.socket.send(JSON.stringify(command));
+
+                // تحديث واجهة المستخدم
+                cameraFeed.src = `http://${this.robotIP}:8080/stream/${cameraId}.mjpg?t=${Date.now()}`;
+                cameraFeed.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                
+                toggleBtn.innerHTML = `<i class="fas fa-stop mr-2"></i>${cameraId === 'camera1' ? 'إيقاف 1' : 'إيقاف 2'}`;
+                toggleBtn.classList.remove('bg-primary');
+                toggleBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+                
+                this.cameras[cameraId].active = true;
+                this.updateCameraStatus(cameraId, true);
+                
+                // معالجة خطأ تحميل الصورة
+                cameraFeed.onerror = () => {
+                    console.warn(`فشل في تحميل ${cameraId}`);
+                    this.stopCamera(cameraId);
+                };
+
+                document.getElementById('lastCommand').textContent = `تشغيل ${cameraId}`;
+            }
+
+            stopCamera(cameraId) {
+                const toggleBtn = document.getElementById(cameraId + 'Toggle');
+                const cameraFeed = document.getElementById(cameraId + 'Feed');
+                const placeholder = document.getElementById(cameraId + 'Placeholder');
+
+                // إرسال أمر إيقاف الكاميرا للسيرفر
+                if (this.connected) {
+                    const command = {
+                        type: 'camera_control',
+                        camera_id: cameraId,
+                        action: 'stop'
+                    };
+                    this.socket.send(JSON.stringify(command));
+                }
+
+                // تحديث واجهة المستخدم
+                cameraFeed.src = '';
+                cameraFeed.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                
+                toggleBtn.innerHTML = `<i class="fas fa-play mr-2"></i>${cameraId === 'camera1' ? 'كاميرا 1' : 'كاميرا 2'}`;
+                toggleBtn.classList.add('bg-primary');
+                toggleBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                
+                this.cameras[cameraId].active = false;
+                this.updateCameraStatus(cameraId, false);
+
+                document.getElementById('lastCommand').textContent = `إيقاف ${cameraId}`;
+            }
+
+            toggleBothCameras() {
+                if (!this.connected) {
+                    alert('يجب الاتصال بالروبوت أولاً');
+                    return;
+                }
+
+                const bothActive = this.cameras.camera1.active && this.cameras.camera2.active;
+                
+                if (bothActive) {
+                    this.stopCamera('camera1');
+                    this.stopCamera('camera2');
+                } else {
+                    this.startCamera('camera1');
+                    this.startCamera('camera2');
+                }
+            }
+
+            stopAllCameras() {
+                this.stopCamera('camera1');
+                this.stopCamera('camera2');
+            }
+
+            updateCameraStatus(cameraId, active) {
+                const statusElement = document.getElementById('statusCamera' + (cameraId === 'camera1' ? '1' : '2'));
+                const cameraStatus = document.getElementById(cameraId + 'Status');
+                
+                if (active) {
+                    statusElement.textContent = 'نشطة';
+                    statusElement.className = 'text-green-500 text-sm font-medium';
+                    cameraStatus.textContent = 'نشطة';
+                    cameraStatus.className = 'absolute bottom-2 right-2 bg-green-500 text-white px-2 py-1 rounded text-xs';
+                } else {
+                    statusElement.textContent = 'متوقفة';
+                    statusElement.className = 'text-gray-500 text-sm font-medium';
+                    cameraStatus.textContent = 'متوقفة';
+                    cameraStatus.className = 'absolute bottom-2 right-2 bg-red-500 text-white px-2 py-1 rounded text-xs';
+                }
+            }
+
+            setHandPosition(hand, position) {
+                if (!this.robotPowered) return;
+                
+                const fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+                const angle = position === 'open' ? 0 : 100; // تعديل للأصابع
+
+                fingers.forEach(finger => {
+                    const sliderId = hand + finger;
+                    const slider = document.getElementById(sliderId);
+                    const valueDisplay = document.getElementById(sliderId + 'Value');
+                    
+                    if (slider) {
+                        slider.value = angle;
+                        if (valueDisplay) {
+                            valueDisplay.textContent = angle; // بدون درجة للأصابع
+                        }
+                        this.sendServoCommand(sliderId, angle);
+                    }
+                });
+            }
+
+            setEyePosition(horizontal, vertical) {
+                if (!this.robotPowered) return;
+                
+                const hSlider = document.getElementById('eyesHorizontal');
+                const vSlider = document.getElementById('eyesVertical');
+                
+                hSlider.value = horizontal;
+                vSlider.value = vertical;
+                
+                document.getElementById('eyesHorizontalValue').textContent = horizontal + '°';
+                document.getElementById('eyesVerticalValue').textContent = vertical + '°';
+                
+                this.sendServoCommand('eyesHorizontal', horizontal);
+                this.sendServoCommand('eyesVertical', vertical);
+            }
+            resetAll() {
+                if (!this.robotPowered) {
+                    alert('يجب تشغيل الروبوت أولاً');
+                    return;
+                }
+                if (confirm('هل تريد إعادة تعيين جميع المحركات للوضع الابتدائي؟')) {
+                    const command = {
+                        type: 'reset'
+                    };
+
+                    if (this.connected) {
+                        this.socket.send(JSON.stringify(command));
+                    }
+
+                    // Reset UI
+                    const sliders = document.querySelectorAll('.slider');
+                    sliders.forEach(slider => {
+                        let defaultValue;
+                        if (slider.id.includes('head') || slider.id.includes('eyes') || 
+                            slider.id.includes('Arm') || slider.id.includes('Wrist') || 
+                            slider.id.includes('neck')) {
+                            defaultValue = 90;
+                        } else {
+                            defaultValue = 0;
+                        }
+                        
+                        slider.value = defaultValue;
+                        const valueDisplay = document.getElementById(slider.id + 'Value');
+                        if (valueDisplay) {
+                            if (slider.id.includes('Thumb') || slider.id.includes('Index') || 
+                                slider.id.includes('Middle') || slider.id.includes('Ring') || 
+                                slider.id.includes('Pinky')) {
+                                valueDisplay.textContent = defaultValue;
+                            } else {
+                                valueDisplay.textContent = defaultValue + '°';
+                            }
+                        }
+                    });
+
+                    document.getElementById('lastCommand').textContent = 'إعادة تعيين شاملة';
+                }
+            }
+
+            updateConnectionStatus(connected) {
+                const indicator = document.getElementById('connectionIndicator');
+                const text = document.getElementById('connectionText');
+                const status = document.getElementById('statusConnection');
+                const connectBtn = document.getElementById('connectBtn');
+
+                if (connected) {
+                    indicator.className = 'w-3 h-3 rounded-full bg-green-500 mr-2';
+                    text.textContent = 'متصل';
+                    status.textContent = 'متصل';
+                    status.className = 'text-green-500 text-sm font-medium';
+                    connectBtn.innerHTML = '<i class="fas fa-plug mr-2"></i>قطع الاتصال';
+                    connectBtn.onclick = () => this.disconnect();
+                } else {
+                    indicator.className = 'w-3 h-3 rounded-full bg-red-500 mr-2';
+                    text.textContent = 'غير متصل';
+                    status.textContent = 'غير متصل';
+                    status.className = 'text-red-500 text-sm font-medium';
+                    connectBtn.innerHTML = '<i class="fas fa-plug mr-2"></i>اتصال';
+                    connectBtn.onclick = () => this.connect();
+                }
+            }
+
+            disconnect() {
+                if (this.socket) {
+                    this.socket.close();
+                }
+                this.connected = false;
+                this.robotPowered = false;
+                this.stopAllCameras();
+                this.updateConnectionStatus(false);
+                this.updatePowerStatus(false);
+                // إعادة تفعيل حقل IP بعد قطع الاتصال
+                this.enableIPField();
+            }
+
+            enableIPField() {
+                const ipField = document.getElementById('robotIP');
+                if (ipField) {
+                    ipField.disabled = false;
+                    ipField.readOnly = false;
+                    ipField.style.opacity = '1';
+                    ipField.style.pointerEvents = 'auto';
+                    ipField.style.cursor = 'text';
+                    // إزالة أي كلاسات تعطيل
+                    ipField.classList.remove('disabled', 'readonly');
+                    console.log('تم تفعيل حقل IP');
+                }
+            }
+
+            enableConnectButton() {
+                const connectBtn = document.getElementById('connectBtn');
+                if (connectBtn) {
+                    connectBtn.disabled = false;
+                    connectBtn.style.opacity = '1';
+                    connectBtn.style.pointerEvents = 'auto';
+                    connectBtn.style.cursor = 'pointer';
+                    // إزالة أي كلاسات تعطيل
+                    connectBtn.classList.remove('disabled', 'opacity-50');
+                    // التأكد من الألوان الصحيحة
+                    connectBtn.classList.add('bg-primary', 'hover:bg-opacity-80', 'text-white');
+                    connectBtn.innerHTML = '<i class="fas fa-plug mr-2"></i>اتصال';
+                    console.log('تم تفعيل زر الاتصال');
+                }
+            }
+        }
+
+        // Initialize robot controller
+        const robot = new RobotController();
+    </script>
+</body>
+</html>
